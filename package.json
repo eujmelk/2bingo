@@ -1,0 +1,18 @@
+{
+  "name": "bingo-de-soiree",
+  "version": "1.0.0",
+  "description": "Bingo de soirée entre amis, une carte privée par joueur",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "DATA_DIR=./data ADMIN_KEY=dev node server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.2",
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
