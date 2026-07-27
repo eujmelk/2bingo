@@ -9,11 +9,11 @@ services:
       - "8088:3000"
     environment:
       # Change this. It is the only thing protecting the host console.
-      ADMIN_KEY: "change-me-please"
+      ADMIN_KEY: "eujmelk"
       # Public address players will use. Needed so QR codes and the home screen
       # shortcut point somewhere reachable from a phone on cell data.
-      BASE_URL: "https://bingo.example.com"
-      TZ: "America/Toronto"
+      BASE_URL: "https://go.eckern.eu/bingo/"
+      TZ: "Europe/Paris"
     volumes:
       - bingo-data:/data
 
