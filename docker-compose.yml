@@ -1,0 +1,21 @@
+services:
+  bingo:
+    build: .
+    # If you would rather not build inside Portainer, push the image somewhere
+    # and swap the line above for: image: your-registry/bingo:latest
+    container_name: bingo
+    restart: unless-stopped
+    ports:
+      - "8088:3000"
+    environment:
+      # Change this. It is the only thing protecting the host console.
+      ADMIN_KEY: "change-me-please"
+      # Public address players will use. Needed so QR codes and the home screen
+      # shortcut point somewhere reachable from a phone on cell data.
+      BASE_URL: "https://bingo.example.com"
+      TZ: "America/Toronto"
+    volumes:
+      - bingo-data:/data
+
+volumes:
+  bingo-data:

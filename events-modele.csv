@@ -1,0 +1,7 @@
+texte,difficulte,cibles,auteur
+"Jean se met à parler de baleines",probable,Jean,Marie
+"Marie commande une deuxième tournée",probable,Marie,Henri
+"Henri sort son téléphone pour montrer un graphique",peu-probable,Henri,Sophie
+"Sophie et Jean parlent de leur voyage en même temps",peu-probable,Sophie;Jean,Marie
+"Marc chante du Céline au karaoké",improbable,Marc,Sophie
+"Quelqu'un renverse un verre",bonus,,Marc
