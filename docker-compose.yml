@@ -10,9 +10,12 @@ services:
     environment:
       # Change this. It is the only thing protecting the host console.
       ADMIN_KEY: "eujmelk"
-      # Public address players will use. Needed so QR codes and the home screen
-      # shortcut point somewhere reachable from a phone on cell data.
-      BASE_URL: "https://go.eckern.eu/bingo/"
+      # Public address players will use, including any path prefix. Needed so
+      # links, QR codes, the stylesheet and the home screen shortcut all point
+      # somewhere reachable from a phone on cell data.
+      # Examples: https://bingo.example.com
+      #           https://go.example.com/bingo
+      BASE_URL: "https://go.eckern.eu/bingo"
       TZ: "Europe/Paris"
     volumes:
       - bingo-data:/data

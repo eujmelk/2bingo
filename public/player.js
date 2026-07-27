@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  var P = window.__PREFIX__ || '';
   var DICT = window.__DICT__;
   var TOKEN = window.__TOKEN__;
   var state = window.__STATE__;
@@ -200,7 +201,7 @@
     renderCard();
     if (ticked && navigator.vibrate) navigator.vibrate(12);
 
-    fetch('/api/p/' + TOKEN + '/tick', {
+    fetch(P + '/api/p/' + TOKEN + '/tick', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ itemId: item.id, ticked: ticked }),
@@ -267,7 +268,7 @@
   }
 
   function poll() {
-    fetch('/api/p/' + TOKEN + '/state')
+    fetch(P + '/api/p/' + TOKEN + '/state')
       .then(function (r) { return r.json(); })
       .then(function (next) {
         if (next && next.ok) applyState(next);
@@ -280,7 +281,7 @@
   document.getElementById('lang-toggle').addEventListener('click', function () {
     lang = lang === 'fr' ? 'en' : 'fr';
     renderAll();
-    fetch('/api/p/' + TOKEN + '/lang', {
+    fetch(P + '/api/p/' + TOKEN + '/lang', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lang: lang }),

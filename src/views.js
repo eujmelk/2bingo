@@ -11,7 +11,7 @@ const esc = (s) =>
 
 const json = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 
-const head = (title, extra = '') => `<!doctype html>
+const head = (title, prefix = '', extra = '') => `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -21,14 +21,14 @@ const head = (title, extra = '') => `<!doctype html>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex, nofollow">
 <title>${esc(title)}</title>
-<link rel="apple-touch-icon" href="/static/icon-180.png">
-<link rel="icon" href="/static/icon-192.png">
-<link rel="stylesheet" href="/static/app.css">
+<link rel="apple-touch-icon" href="${prefix}/static/icon-180.png">
+<link rel="icon" href="${prefix}/static/icon-192.png">
+<link rel="stylesheet" href="${prefix}/static/app.css">
 ${extra}
 </head>`;
 
-function landing() {
-  return `${head('Bingo')}
+function landing(prefix = '') {
+  return `${head('Bingo', prefix)}
 <body class="plain">
   <main class="centered">
     <div class="mark">B</div>
@@ -39,8 +39,8 @@ function landing() {
 </body></html>`;
 }
 
-function notFound() {
-  return `${head('Bingo')}
+function notFound(prefix = '') {
+  return `${head('Bingo', prefix)}
 <body class="plain">
   <main class="centered">
     <div class="mark">?</div>
@@ -51,8 +51,8 @@ function notFound() {
 </body></html>`;
 }
 
-function adminGate() {
-  return `${head('Bingo')}
+function adminGate(prefix = '') {
+  return `${head('Bingo', prefix)}
 <body class="plain">
   <main class="centered">
     <div class="mark">B</div>
@@ -62,10 +62,10 @@ function adminGate() {
 </body></html>`;
 }
 
-function playerPage({ player, game, state }) {
-  const extra = `<link rel="manifest" href="/p/${esc(player.token)}/manifest.webmanifest">
+function playerPage({ player, game, state, prefix = '' }) {
+  const extra = `<link rel="manifest" href="${prefix}/p/${esc(player.token)}/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Bingo">`;
-  return `${head('Bingo ' + player.name, extra)}
+  return `${head('Bingo ' + player.name, prefix, extra)}
 <body>
   <div class="glow" aria-hidden="true"></div>
 
@@ -131,8 +131,9 @@ function playerPage({ player, game, state }) {
     window.__STATE__ = ${json(state)};
     window.__TOKEN__ = ${json(player.token)};
     window.__NAME__ = ${json(player.name)};
+    window.__PREFIX__ = ${json(prefix)};
   </script>
-  <script src="/static/player.js"></script>
+  <script src="${prefix}/static/player.js"></script>
 </body></html>`;
 }
 
@@ -152,8 +153,8 @@ function manifest(player, base) {
   };
 }
 
-function adminPage({ base }) {
-  return `${head('Bingo, console')}
+function adminPage({ base, prefix = '' }) {
+  return `${head('Bingo, console', prefix)}
 <body class="admin">
   <div class="glow" aria-hidden="true"></div>
   <header class="topbar">
@@ -167,8 +168,8 @@ function adminPage({ base }) {
   </header>
   <main id="admin-root" class="admin-main"></main>
   <div class="toast" id="toast" hidden></div>
-  <script>window.__BASE__ = ${json(base)};</script>
-  <script src="/static/admin.js"></script>
+  <script>window.__BASE__ = ${json(base)}; window.__PREFIX__ = ${json(prefix)};</script>
+  <script src="${prefix}/static/admin.js"></script>
 </body></html>`;
 }
 

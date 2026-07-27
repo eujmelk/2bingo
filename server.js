@@ -17,15 +17,32 @@ if (!process.env.ADMIN_KEY) {
   console.log('\n  No ADMIN_KEY set. Using a temporary one for this run:\n  ' + ADMIN_KEY + '\n');
 }
 
+const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
+
+// A BASE_URL such as https://go.example.com/bingo/ means every emitted URL has
+// to carry the /bingo prefix, otherwise the browser asks the proxy for
+// /static/app.css and the proxy has no idea that belongs to this container.
+let BASE_PATH = process.env.BASE_PATH || '';
+if (!BASE_PATH && BASE_URL) {
+  try {
+    BASE_PATH = new URL(BASE_URL).pathname;
+  } catch (err) {
+    console.warn('BASE_URL is not a valid URL, ignoring it: ' + BASE_URL);
+  }
+}
+BASE_PATH = String(BASE_PATH).replace(/\/+$/, '');
+if (BASE_PATH && !BASE_PATH.startsWith('/')) BASE_PATH = '/' + BASE_PATH;
+
 const app = express();
+const router = express.Router();
 app.set('trust proxy', true);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
-app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+router.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 function baseUrl(req) {
-  if (process.env.BASE_URL) return process.env.BASE_URL.replace(/\/$/, '');
-  return `${req.protocol}://${req.get('host')}`;
+  if (BASE_URL) return BASE_URL;
+  return `${req.protocol}://${req.get('host')}${BASE_PATH}`;
 }
 
 function readCookie(req, name) {
@@ -48,7 +65,7 @@ function requireAdmin(req, res, next) {
     }
     return next();
   }
-  res.status(401).type('html').send(views.adminGate());
+  res.status(401).type('html').send(views.adminGate(BASE_PATH));
 }
 
 /* ------------------------------------------------------------------ player */
@@ -124,31 +141,31 @@ function statePayload(player, game) {
   };
 }
 
-app.get('/', (req, res) => {
-  res.type('html').send(views.landing());
+router.get('/', (req, res) => {
+  res.type('html').send(views.landing(BASE_PATH));
 });
 
-app.get('/p/:token', (req, res) => {
+router.get('/p/:token', (req, res) => {
   const player = q.playerByToken(req.params.token);
-  if (!player) return res.status(404).type('html').send(views.notFound());
+  if (!player) return res.status(404).type('html').send(views.notFound(BASE_PATH));
   const game = q.gameById(player.game_id);
-  res.type('html').send(views.playerPage({ player, game, state: statePayload(player, game) }));
+  res.type('html').send(views.playerPage({ player, game, state: statePayload(player, game), prefix: BASE_PATH }));
 });
 
-app.get('/p/:token/manifest.webmanifest', (req, res) => {
+router.get('/p/:token/manifest.webmanifest', (req, res) => {
   const player = q.playerByToken(req.params.token);
   if (!player) return res.status(404).json({});
   res.type('application/manifest+json').send(JSON.stringify(views.manifest(player, baseUrl(req))));
 });
 
-app.get('/api/p/:token/state', (req, res) => {
+router.get('/api/p/:token/state', (req, res) => {
   const player = q.playerByToken(req.params.token);
   if (!player) return res.status(404).json({ ok: false });
   const game = q.gameById(player.game_id);
   res.json(statePayload(player, game));
 });
 
-app.post('/api/p/:token/lang', (req, res) => {
+router.post('/api/p/:token/lang', (req, res) => {
   const player = q.playerByToken(req.params.token);
   if (!player) return res.status(404).json({ ok: false });
   const lang = req.body.lang === 'en' ? 'en' : 'fr';
@@ -156,7 +173,7 @@ app.post('/api/p/:token/lang', (req, res) => {
   res.json({ ok: true, lang });
 });
 
-app.post('/api/p/:token/tick', (req, res) => {
+router.post('/api/p/:token/tick', (req, res) => {
   const player = q.playerByToken(req.params.token);
   if (!player) return res.status(404).json({ ok: false });
   const game = q.gameById(player.game_id);
@@ -184,12 +201,12 @@ app.post('/api/p/:token/tick', (req, res) => {
 
 /* ------------------------------------------------------------------- admin */
 
-app.get('/admin', requireAdmin, (req, res) => {
+router.get('/admin', requireAdmin, (req, res) => {
   const game = q.currentGame();
-  res.type('html').send(views.adminPage({ game, base: baseUrl(req) }));
+  res.type('html').send(views.adminPage({ game, base: baseUrl(req), prefix: BASE_PATH }));
 });
 
-app.get('/api/admin/state', requireAdmin, (req, res) => {
+router.get('/api/admin/state', requireAdmin, (req, res) => {
   const game = q.currentGame();
   if (!game) return res.json({ ok: true, game: null });
   const targets = targetsByEventMap(game.id);
@@ -225,13 +242,13 @@ app.get('/api/admin/state', requireAdmin, (req, res) => {
   });
 });
 
-app.post('/api/admin/game', requireAdmin, (req, res) => {
+router.post('/api/admin/game', requireAdmin, (req, res) => {
   const name = String(req.body.name || '').trim() || 'Bingo';
   q.createGame(name);
   res.json({ ok: true });
 });
 
-app.post('/api/admin/players', requireAdmin, (req, res) => {
+router.post('/api/admin/players', requireAdmin, (req, res) => {
   const game = q.currentGame();
   if (!game) return res.status(400).json({ ok: false, reason: 'no_game' });
   const names = String(req.body.names || '')
@@ -249,17 +266,17 @@ app.post('/api/admin/players', requireAdmin, (req, res) => {
   res.json({ ok: true, added });
 });
 
-app.post('/api/admin/player/:id/rotate', requireAdmin, (req, res) => {
+router.post('/api/admin/player/:id/rotate', requireAdmin, (req, res) => {
   q.rotateToken(Number(req.params.id));
   res.json({ ok: true });
 });
 
-app.post('/api/admin/player/:id/delete', requireAdmin, (req, res) => {
+router.post('/api/admin/player/:id/delete', requireAdmin, (req, res) => {
   q.deletePlayer(Number(req.params.id));
   res.json({ ok: true });
 });
 
-app.post('/api/admin/events', requireAdmin, (req, res) => {
+router.post('/api/admin/events', requireAdmin, (req, res) => {
   const game = q.currentGame();
   if (!game) return res.status(400).json({ ok: false, reason: 'no_game' });
   if (game.status !== 'draft') return res.status(409).json({ ok: false, reason: 'locked' });
@@ -275,7 +292,7 @@ app.post('/api/admin/events', requireAdmin, (req, res) => {
   res.json({ ok: true, imported: rows.length, warnings });
 });
 
-app.post('/api/admin/events/clear', requireAdmin, (req, res) => {
+router.post('/api/admin/events/clear', requireAdmin, (req, res) => {
   const game = q.currentGame();
   if (game) {
     q.clearCards(game.id);
@@ -284,7 +301,7 @@ app.post('/api/admin/events/clear', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/admin/deal', requireAdmin, (req, res) => {
+router.post('/api/admin/deal', requireAdmin, (req, res) => {
   const game = q.currentGame();
   if (!game) return res.status(400).json({ ok: false, reason: 'no_game' });
   if (game.status !== 'draft') return res.status(409).json({ ok: false, reason: 'locked' });
@@ -316,7 +333,7 @@ app.post('/api/admin/deal', requireAdmin, (req, res) => {
   });
 });
 
-app.post('/api/admin/status', requireAdmin, (req, res) => {
+router.post('/api/admin/status', requireAdmin, (req, res) => {
   const game = q.currentGame();
   if (!game) return res.status(400).json({ ok: false });
   const wanted = String(req.body.status);
@@ -326,13 +343,13 @@ app.post('/api/admin/status', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/admin/qr/:token.png', requireAdmin, async (req, res) => {
+router.get('/admin/qr/:token.png', requireAdmin, async (req, res) => {
   const url = `${baseUrl(req)}/p/${req.params.token}`;
   const png = await QRCode.toBuffer(url, { width: 600, margin: 1, color: { dark: '#150F2E', light: '#FFFFFF' } });
   res.type('png').send(png);
 });
 
-app.get('/admin/export.csv', requireAdmin, (req, res) => {
+router.get('/admin/export.csv', requireAdmin, (req, res) => {
   const game = q.currentGame();
   const rows = game ? q.auditLog(game.id) : [];
   const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
@@ -342,8 +359,13 @@ app.get('/admin/export.csv', requireAdmin, (req, res) => {
   res.type('text/csv').attachment('bingo-journal.csv').send('\ufeff' + csv);
 });
 
-app.get('/healthz', (req, res) => res.json({ ok: true }));
+router.get('/healthz', (req, res) => res.json({ ok: true }));
+
+if (BASE_PATH) app.use(BASE_PATH, router);
+app.use('/', router);
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Bingo running on http://0.0.0.0:${PORT}  (database: ${DB_PATH})`);
+  if (BASE_PATH) console.log(`Mounted at ${BASE_PATH} and at / (proxy may strip the prefix or not)`);
+  if (BASE_URL) console.log(`Links handed to players: ${BASE_URL}/p/...`);
 });

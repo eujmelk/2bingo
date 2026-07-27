@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  var P = window.__PREFIX__ || '';
   var root = document.getElementById('admin-root');
   var data = null;
 
@@ -28,7 +29,7 @@
   }
 
   function api(path, body) {
-    return fetch('/api/admin' + path, {
+    return fetch(P + '/api/admin' + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
@@ -264,7 +265,7 @@
       tr.appendChild(link);
       var qrCell = el('td');
       var img = el('img', 'qr');
-      img.src = '/admin/qr/' + pl.token + '.png';
+      img.src = P + '/admin/qr/' + pl.token + '.png';
       img.alt = 'QR ' + pl.name;
       qrCell.appendChild(img);
       tr.appendChild(qrCell);
@@ -334,7 +335,7 @@
   function logPanel() {
     var p = panel('Journal (' + data.log.length + ' dernières lignes)');
     var dl = el('a', 'btn ghost', 'Télécharger le CSV');
-    dl.href = '/admin/export.csv';
+    dl.href = P + '/admin/export.csv';
     dl.style.display = 'inline-block';
     dl.style.textDecoration = 'none';
     p.appendChild(dl);

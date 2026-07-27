@@ -25,10 +25,32 @@ Interface en français par défaut, bascule vers l'anglais en un bouton.
    (ou pointe la stack sur ce dépôt Git).
 2. Change `ADMIN_KEY`. C'est la seule chose qui protège la console.
 3. Mets `BASE_URL` à l'adresse publique du service, par exemple
-   `https://bingo.tondomaine.com`. Les liens, les codes QR et le raccourci
-   d'écran d'accueil sont construits à partir de cette valeur.
+   `https://bingo.tondomaine.com`. Les liens, les codes QR, la feuille de style
+   et le raccourci d'écran d'accueil sont construits à partir de cette valeur.
 4. Déploie. La base SQLite vit dans le volume `bingo-data`, elle survit aux
    redéploiements.
+
+### Servir l'app sous un sous-dossier
+
+Si l'adresse publique contient un chemin, par exemple
+`https://go.tondomaine.com/bingo/`, mets-la telle quelle dans `BASE_URL`. Le
+préfixe en est déduit tout seul et se retrouve dans chaque adresse produite :
+feuille de style, scripts, appels d'API, codes QR, manifeste. L'application
+répond à la fois sous le préfixe et à la racine, donc peu importe que ton proxy
+retire le `/bingo` avant de transmettre ou qu'il le laisse. Au démarrage, le
+journal du conteneur affiche le montage retenu.
+
+Pour forcer un préfixe différent de celui de `BASE_URL`, utilise `BASE_PATH`.
+
+Caddy, en laissant le préfixe passer :
+
+```
+go.tondomaine.com {
+    handle_path /bingo/* {
+        reverse_proxy localhost:8088
+    }
+}
+```
 
 ### Un mot sur l'accès depuis l'extérieur
 
@@ -107,7 +129,8 @@ public/            feuille de style, scripts client, icônes
 | Variable    | Défaut          | Rôle                                        |
 | ----------- | --------------- | ------------------------------------------- |
 | `ADMIN_KEY` | aléatoire, log  | Clé de la console d'hôte                    |
-| `BASE_URL`  | en-têtes HTTP   | Adresse publique utilisée pour les liens    |
+| `BASE_URL`  | en-têtes HTTP   | Adresse publique, chemin compris            |
+| `BASE_PATH` | chemin de `BASE_URL` | Préfixe de montage, si différent       |
 | `PORT`      | `3000`          | Port d'écoute interne                       |
 | `DATA_DIR`  | `/data`         | Dossier de la base SQLite                   |
 | `TZ`        | UTC             | Fuseau pour les heures affichées à l'hôte   |
